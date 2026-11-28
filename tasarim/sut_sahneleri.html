@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Şut sahneleri taslağı</title>
+<style>
+:root{--bg-neutral:#eeede8;--bg-accent:#dbe9fb;--text-accent:#185fa5;--text-secondary:#5f5e5a;--radius:8px}
+body{font-family:system-ui,sans-serif;margin:16px;color:#222}
+button{border:0.5px solid #aaa;background:transparent;border-radius:8px;padding:6px 10px;cursor:pointer}
+</style></head><body>
+<div id="btns" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+  <div style="background:var(--bg-neutral);border-radius:12px;padding:10px;line-height:0">
+    <canvas id="cv" width="360" height="640" style="width:300px;height:533px;border-radius:8px;display:block"></canvas>
+  </div>
+  <div style="flex:1;min-width:240px;font-size:14px;line-height:1.6">
+    <p id="nm" style="font-size:16px;font-weight:500;margin:0 0 8px"></p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px">
+      <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:8px 10px"><div style="font-size:12px;color:var(--text-secondary)">Açık kale</div><div id="open" style="font-size:22px;font-weight:500"></div></div>
+      <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:8px 10px"><div style="font-size:12px;color:var(--text-secondary)">Kaleye uzaklık</div><div id="dist" style="font-size:22px;font-weight:500"></div></div>
+    </div>
+    <p style="margin:0 0 4px"><span style="color:var(--text-secondary)">Kamera:</span> <span id="n1"></span></p>
+    <p style="margin:0 0 4px"><span style="color:var(--text-secondary)">Savunma:</span> <span id="n2"></span></p>
+    <p style="margin:0 0 12px"><span style="color:var(--text-secondary)">Oynanış:</span> <span id="n3"></span></p>
+    <div style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><label for="yaw" style="font-size:13px;color:var(--text-secondary);width:110px">Kamera dönüşü</label><input type="range" id="yaw" min="-35" max="35" step="1" value="0" style="flex:1"><span id="yawo" style="font-size:13px;width:36px">0°</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><label for="hei" style="font-size:13px;color:var(--text-secondary);width:110px">Kamera yüksekliği</label><input type="range" id="hei" min="-2" max="6" step="0.5" value="0" style="flex:1"><span id="heio" style="font-size:13px;width:36px">+0 m</span></div>
+    <label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="cone" checked> Şut açısını ve kapanan bölgeleri göster</label>
+  </div>
+</div>
+<script>
+const W=360,H=640,cv=document.getElementById('cv'),g=cv.getContext('2d');
+const GW=3.66,GH=2.44,ND=2.0;
+function wallFor(b,n){const d=Math.hypot(b[0],b[1]),ux=-b[0]/d,uy=-b[1]/d,cx=b[0]+ux*9.15,cy=b[1]+uy*9.15,px=-uy,py=ux,r=[];for(let i=0;i<n;i++){const o=(i-(n-1)/2)*0.62+0.35;r.push([cx+px*o,cy+py*o]);}return r;}
+const S=[
+{n:'Ceza sahası, merkez',ball:[0.6,13],cam:[0.9,20.5,4.2],tg:[0.3,5.0,0],f:520,
+ def:[[-1.6,9.4],[2.3,10.2],[1.1,11.6]],mate:[[-5,7.5]],gk:[0.1,0.9],runs:[[[1.1,11.6],[0.8,12.4]]],
+ t:['Topun 7–8 m arkasında, hafif yüksek. Şu anki oyuna en yakın açı ama gerçek perspektifle.','İki stoper açıyı daraltıyor, biri üstüne basıyor. Kırmızı bölgeler kapanan açılar.','Boşluk arayıp stoperin yanından ya da üstünden vurursun. Baskı yapan stoper süreyi kısaltır.']},
+{n:'Dar açı, sağ kanat',ball:[12.5,5.5],cam:[18,11,3.6],tg:[5,2.5,0],f:470,
+ def:[[8.2,4.0],[5.2,6.6],[1.5,4.5]],mate:[[-0.8,8.5]],gk:[2.7,0.7],runs:[],
+ t:['Topun arkasından çapraz bakıyor; kale yan açıdan, direkler üst üste biniyor.','Biri yakın direği kapatıyor, biri ceza sahasının içine kayıyor. Kaleci yakın direğe yapışık.','Ya uzak köşeye falso ya da ortadaki takım arkadaşına pas. Pas anına doğal geçiş.']},
+{n:'Uzaktan şut, 25 m',ball:[-2,25],cam:[-2.3,32.5,5.5],tg:[-1.2,13.5,0],f:500,
+ def:[[-6.2,18],[-2.6,17.4],[1.1,18.2],[4.8,17.7],[-1.2,22.6]],mate:[[-9,13],[6.5,12.5],[0.5,11]],gk:[-0.3,0.9],runs:[[[-1.2,22.6],[-1.7,23.8]]],
+ t:['Yüksek ve uzak; kale küçük, savunma hattının tamamı görünüyor.','4 kişilik dörtlü hat ceza sahası önünde, bir orta saha üstüne çıkıyor.','Hattın arasından yerden ya da üstünden aşırtma. Güç ve yükseklik ayarı önemli.']},
+{n:'Serbest vuruş, baraj',ball:[-5,21],cam:[-6.4,27,2.6],tg:[-1.5,8,0.4],f:520,pt:14,wall:4,
+ def:[[2.2,7.8],[-1.2,6.8],[4.4,10.2]],mate:[[0.8,9.2],[-3.2,8.6]],gk:[0.9,0.6],runs:[],
+ t:['Alçak, oyuncunun omzunun hizasında. Barajın üstünden kaleyi kısmen görürsün.','4 kişilik baraj topa 9,15 m uzakta, yakın köşeyi kapatıyor. Kaleci uzak köşeye kaymış.','Barajın üstünden falso ya da kalecinin köşesine sert vuruş. Rüzgâr burada devreye girer.']},
+{n:'Kontra, karşı karşıya',ball:[-1,17],cam:[-1,29,6.5],tg:[-0.7,11.5,0],f:450,
+ def:[[1.4,19.8],[-4.6,20.6]],mate:[[5.5,18]],gk:[-0.6,6.5],runs:[[[1.4,19.8],[0.2,17.6]],[[-4.6,20.6],[-2.6,18.2]],[[-0.6,6.5],[-0.8,9.5]]],
+ t:['Yüksek ve geride; arkadan gelen savunmacılar ve öne çıkan kaleci birlikte görünür.','Stoperler arkadan koşuyor, kaleci üstüne çıkıyor. Süre sınırlı.','Hemen vur, kaleciyi çalımla ya da aşırt. Geç kalırsan arkadan müdahale gelir.']},
+{n:'Yan kamera, TV açısı',ball:[-4,11],cam:[-24,12,6],tg:[-1,6,0],f:560,pt:18,
+ def:[[-2,8],[1.2,9.6],[-3.4,13.4]],mate:[[2.5,12.5]],gk:[-0.4,1.0],runs:[],
+ t:['Sahanın yanından, yayın kamerası gibi. Kale profilden, file derinliği belli olur.','Savunma ile kale arasındaki mesafe net okunur.','Nişan için zor; tekrar gösterimi ya da kafa vuruşu, orta gibi anlar için uygun.']},
+{n:'Kale arkası, tekrar açısı',ball:[1.5,12],cam:[2.2,-8,3.4],tg:[0.8,8,0],f:470,pt:20,
+ def:[[-0.6,9],[2.8,9.6]],mate:[[-4,11.5]],gk:[0.6,0.9],runs:[],
+ t:['Filenin arkasından; ön planda file ve direkler.','Savunmacıların ve kalecinin şutu nasıl karşıladığı görünür.','Oynamak için değil; gol ya da kurtarış sonrası 2 saniyelik tekrar için.']}
+];
+let cur=0,yaw=0,hei=0,showCone=true,C={};
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+function cr(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function nz(a){const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l]}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function setCam(s){const t=s.tg;let p=s.cam.slice();const a=yaw*Math.PI/180,dx=p[0]-t[0],dy=p[1]-t[1];p[0]=t[0]+dx*Math.cos(a)-dy*Math.sin(a);p[1]=t[1]+dx*Math.sin(a)+dy*Math.cos(a);const hd=Math.hypot(p[0]-t[0],p[1]-t[1]);p[2]=Math.max(0.6,t[2]+hd*Math.tan((s.pt||27)*Math.PI/180)+hei);
+ const f=nz(sub([t[0],t[1],t[2]],p));const r=nz(cr(f,[0,0,1]));const u=cr(r,f);C={p,f,r,u,F:s.f};}
+function tc(w){const d=sub(w,C.p);return[dot(d,C.r),dot(d,C.u),dot(d,C.f)]}
+function pj(c){return[W/2+C.F*c[0]/c[2],H*0.56-C.F*c[1]/c[2]]}
+const NEAR=0.25;
+function clipPoly(ps){let out=[];for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length],ia=a[2]>=NEAR,ib=b[2]>=NEAR;if(ia)out.push(a);if(ia!==ib){const t=(NEAR-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}return out}
+function poly(wp,fill,stroke,lw){const c=clipPoly(wp.map(tc));if(c.length<3)return;g.beginPath();c.forEach((q,i)=>{const s=pj(q);i?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1])});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke()}}
+function line(a,b,col,lw){let A=tc(a),B=tc(b);if(A[2]<NEAR&&B[2]<NEAR)return;if(A[2]<NEAR){const t=(NEAR-A[2])/(B[2]-A[2]);A=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,NEAR]}if(B[2]<NEAR){const t=(NEAR-B[2])/(A[2]-B[2]);B=[B[0]+(A[0]-B[0])*t,B[1]+(A[1]-B[1])*t,NEAR]}const s=pj(A),e=pj(B);g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(e[0],e[1]);g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';g.stroke()}
+function pl(pts,col,lw){for(let i=0;i<pts.length-1;i++)line(pts[i],pts[i+1],col,lw)}
+function stands(){const rows=(a,b,c,d,n)=>{poly([a,b,c,d],'#26384a');for(let i=1;i<n;i++){const t=i/n,l=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];line(l(a,d),l(b,c),i%2?'rgba(255,255,255,0.10)':'rgba(240,200,80,0.10)',3)}};
+ rows([-60,-9,0],[60,-9,0],[60,-30,13],[-60,-30,13],9);rows([-38,-9,0],[-38,70,0],[-58,70,12],[-58,-9,12],8);rows([38,-9,0],[38,70,0],[58,70,12],[58,-9,12],8);rows([38,70,0],[-38,70,0],[-58,90,13],[58,90,13],9);
+ poly([[-38,-9,0],[38,-9,0],[38,-9,0.9],[-38,-9,0.9]],'#1d5fa8');poly([[-38,-9,0],[-38,70,0],[-38,70,0.9],[-38,-9,0.9]],'#1d5fa8');poly([[38,-9,0],[38,70,0],[38,70,0.9],[38,-9,0.9]],'#1d5fa8');}
+const LC='rgba(255,255,255,0.85)';
+function pitch(){g.fillStyle='#16222f';g.fillRect(0,0,W,H);stands();
+ for(let i=0;i<16;i++){const y0=-9+i*5;poly([[-38,y0,0],[38,y0,0],[38,y0+5,0],[-38,y0+5,0]],i%2?'#33994a':'#2e8b3e')}
+ poly([[-GW,0,0],[GW,0,0],[GW-0.2,-ND,0],[-GW+0.2,-ND,0]],'#287a36');
+ line([-40,0,0],[40,0,0],LC,2);pl([[-20.16,0,0],[-20.16,16.5,0],[20.16,16.5,0],[20.16,0,0]],LC,2);
+ pl([[-9.16,0,0],[-9.16,5.5,0],[9.16,5.5,0],[9.16,0,0]],LC,2);
+ const arc=[];for(let a=-53;a<=53;a+=4){const r=a*Math.PI/180;arc.push([9.15*Math.sin(r),11+9.15*Math.cos(r),0])}pl(arc,LC,2);
+ poly([[-0.12,10.88,0],[0.12,10.88,0],[0.12,11.12,0],[-0.12,11.12,0]],LC);}
+function goal(){const NL='rgba(255,255,255,0.35)',bh=GH*0.85;
+ poly([[-GW+0.2,-ND,0],[GW-0.2,-ND,0],[GW-0.2,-ND,bh],[-GW+0.2,-ND,bh]],'rgba(255,255,255,0.07)');
+ for(let i=1;i<16;i++){const x=-GW+0.2+(2*GW-0.4)*i/16;line([x,-ND,0],[x,-ND,bh],NL,1)}
+ for(let j=1;j<6;j++){const z=bh*j/6;line([-GW+0.2,-ND,z],[GW-0.2,-ND,z],NL,1)}
+ [-1,1].forEach(s=>{poly([[s*GW,0,0],[s*(GW-0.2),-ND,0],[s*(GW-0.2),-ND,bh],[s*GW,0,GH]],'rgba(255,255,255,0.06)');for(let j=1;j<5;j++){const t=j/5;line([s*GW,-0*t,0],[s*GW,0,0],NL,1);line([s*(GW-0.2*t),-ND*t,0],[s*(GW-0.2*t),-ND*t,GH+(bh-GH)*t],NL,1)}});
+ poly([[-GW,0,GH],[GW,0,GH],[GW-0.2,-ND,bh],[-GW+0.2,-ND,bh]],'rgba(255,255,255,0.05)');
+ [[-GW+0.2,-ND],[GW-0.2,-ND]].forEach(p=>line([p[0],p[1],0],[p[0],p[1],bh],'#c7ccd4',2));line([-GW+0.2,-ND,bh],[GW-0.2,-ND,bh],'#c7ccd4',2);
+ line([-GW,0,GH],[-GW+0.2,-ND,bh],'#c7ccd4',2);line([GW,0,GH],[GW-0.2,-ND,bh],'#c7ccd4',2);}
+function frame(){const s=C.F/Math.max(NEAR,tc([0,0,1])[2]);const w=Math.max(3,0.12*s);
+ line([-GW,0,0],[-GW,0,GH],'rgba(0,0,0,0.45)',w+3);line([GW,0,0],[GW,0,GH],'rgba(0,0,0,0.45)',w+3);line([-GW,0,GH],[GW,0,GH],'rgba(0,0,0,0.45)',w+3);
+ line([-GW,0,0],[-GW,0,GH],'#fafbff',w);line([GW,0,0],[GW,0,GH],'#fafbff',w);line([-GW,0,GH],[GW,0,GH],'#fafbff',w);}
+function player(x,y,shirt,shorts,gk){const f=tc([x,y,0]);if(f[2]<NEAR)return;const s=C.F/f[2];const ft=pj(f),hd=pj(tc([x,y,1.8]));const vx=hd[0]-ft[0],vy=hd[1]-ft[1];
+ const at=k=>[ft[0]+vx*k/1.8,ft[1]+vy*k/1.8];
+ g.fillStyle='rgba(0,0,0,0.25)';g.beginPath();g.ellipse(ft[0]+0.15*s,ft[1],0.38*s,0.12*s,0,0,7);g.fill();
+ const legW=0.13*s;[-0.11,0.11].forEach(o=>{const a=at(0),b=at(0.85);g.strokeStyle='#e9c7a3';g.lineWidth=legW;g.lineCap='round';g.beginPath();g.moveTo(a[0]+o*s,a[1]);g.lineTo(b[0]+o*s,b[1]);g.stroke();g.strokeStyle=gk?'#222':'#fff';g.lineWidth=legW*1.1;g.beginPath();g.moveTo(a[0]+o*s,a[1]);g.lineTo(a[0]+o*s,at(0.35)[1]);g.stroke()});
+ const sb=at(0.82),st=at(0.98);g.fillStyle=shorts;rr(sb[0]-0.24*s,st[1],0.48*s,sb[1]-st[1],0.06*s);
+ const bt=at(1.52);g.fillStyle=shirt;rr(sb[0]-0.26*s,bt[1],0.52*s,st[1]-bt[1]+1,0.1*s);
+ const ar=gk?[-0.36,0.36]:[-0.3,0.3];g.strokeStyle=shirt;g.lineWidth=0.11*s;ar.forEach(o=>{const a=at(1.45),b=at(gk?1.2:1.0);g.beginPath();g.moveTo(a[0]+o*0.8*s,a[1]);g.lineTo(b[0]+o*s,b[1]);g.stroke()});
+ const h=at(1.68);g.fillStyle='#e9c7a3';g.beginPath();g.arc(h[0],h[1],0.12*s,0,7);g.fill();g.fillStyle='#3a2a1e';g.beginPath();g.arc(h[0],h[1]-0.03*s,0.12*s,Math.PI,0);g.fill();}
+function rr(x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
+function ball(b){const c=tc([b[0],b[1],0.11]);if(c[2]<NEAR)return;const s=pj(c),r=Math.max(2.5,C.F*0.11/c[2]);const sh=pj(tc([b[0]+0.05,b[1],0]));g.fillStyle='rgba(0,0,0,0.3)';g.beginPath();g.ellipse(sh[0],sh[1],r,r*0.4,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(s[0],s[1],r,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=1;g.stroke();g.fillStyle='#222';g.beginPath();g.arc(s[0],s[1],r*0.35,0,7);g.fill();}
+function blockers(sc){const b=[];sc.def.forEach(d=>b.push([d[0],d[1],0.45]));(sc.wallPts||[]).forEach(d=>b.push([d[0],d[1],0.42]));b.push([sc.gk[0],sc.gk[1],1.05]);return b}
+function blockedAt(B,x,bl){for(const k of bl){const dx=x-B[0],dy=-B[1],L2=dx*dx+dy*dy;let t=((k[0]-B[0])*dx+(k[1]-B[1])*dy)/L2;if(t<=0.02||t>=1.02)continue;t=Math.min(1,t);const px=B[0]+dx*t-k[0],py=B[1]+dy*t-k[1];if(px*px+py*py<k[2]*k[2])return true}return false}
+function cone(sc){const B=sc.ball,bl=blockers(sc);poly([[B[0],B[1],0.01],[-GW,0,0.01],[GW,0,0.01]],'rgba(242,201,76,0.22)');line([B[0],B[1],0.01],[-GW,0,0.01],'rgba(242,201,76,0.8)',1.5);line([B[0],B[1],0.01],[GW,0,0.01],'rgba(242,201,76,0.8)',1.5);
+ const N=120;let run=null;for(let i=0;i<=N;i++){const x=-GW+2*GW*i/N,b=blockedAt(B,x,bl);if(b&&run===null)run=x;if((!b||i===N)&&run!==null){const x2=b?x:x-2*GW/N;poly([[B[0],B[1],0.02],[run,0,0.02],[x2,0,0.02]],'rgba(214,69,69,0.32)');line([run,0,0.03],[x2,0,0.03],'#ff5a4d',4);run=null}}}
+function openPct(sc){const bl=blockers(sc);let o=0;const N=300;for(let i=0;i<=N;i++)if(!blockedAt(sc.ball,-GW+2*GW*i/N,bl))o++;return Math.round(100*o/(N+1))}
+function arrow(a,b){line([a[0],a[1],0.02],[b[0],b[1],0.02],'rgba(255,255,255,0.75)',2);const d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d;line([b[0],b[1],0.02],[b[0]-ux*0.6-uy*0.35,b[1]-uy*0.6+ux*0.35,0.02],'rgba(255,255,255,0.75)',2);line([b[0],b[1],0.02],[b[0]-ux*0.6+uy*0.35,b[1]-uy*0.6-ux*0.35,0.02],'rgba(255,255,255,0.75)',2)}
+function draw(){const sc=S[cur];sc.wallPts=sc.wall?wallFor(sc.ball,sc.wall):[];setCam(sc);pitch();
+ if(showCone)cone(sc);(sc.runs||[]).forEach(r=>arrow(r[0],r[1]));
+ const items=[];const gz=tc([0,-0.6,1])[2];items.push({z:gz,d:()=>{goal();frame()}});
+ const add=(p,sh,so,gk)=>items.push({z:tc([p[0],p[1],0.9])[2],d:()=>player(p[0],p[1],sh,so,gk)});
+ sc.def.forEach(p=>add(p,'#d64545','#7a1f1f'));sc.wallPts.forEach(p=>add(p,'#d64545','#7a1f1f'));(sc.mate||[]).forEach(p=>add(p,'#4a90d9','#f4f4f4'));add(sc.gk,'#ff8a1f','#222',true);
+ const me=[sc.ball[0]-0.55,sc.ball[1]+0.75];items.push({z:tc([me[0],me[1],0.9])[2],d:()=>{g.globalAlpha=0.6;player(me[0],me[1],'#f2c94c','#f4f4f4');g.globalAlpha=1}});items.push({z:tc([sc.ball[0],sc.ball[1],0.11])[2]+0.001,d:()=>ball(sc.ball)});
+ items.sort((a,b)=>b.z-a.z).forEach(i=>i.d());
+ document.getElementById('nm').textContent=sc.n;document.getElementById('open').textContent='%'+openPct(sc);document.getElementById('dist').textContent=Math.round(Math.hypot(sc.ball[0],sc.ball[1]))+' m';
+ ['n1','n2','n3'].forEach((id,i)=>document.getElementById(id).textContent=sc.t[i]);
+ [...document.querySelectorAll('#btns button')].forEach((b,i)=>{b.style.background=i===cur?'var(--bg-accent)':'';b.style.color=i===cur?'var(--text-accent)':''});}
+const bx=document.getElementById('btns');S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+s.n;b.style.fontSize='13px';b.onclick=()=>{cur=i;draw()};bx.appendChild(b)});
+document.getElementById('yaw').oninput=e=>{yaw=+e.target.value;document.getElementById('yawo').textContent=yaw+'°';draw()};
+document.getElementById('hei').oninput=e=>{hei=+e.target.value;document.getElementById('heio').textContent=(hei>=0?'+':'')+hei+' m';draw()};
+document.getElementById('cone').onchange=e=>{showCone=e.target.checked;draw()};
+window.goScene=i=>{cur=i;draw()};
+draw();
+</script></body></html>

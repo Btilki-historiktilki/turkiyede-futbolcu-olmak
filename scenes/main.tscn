@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/layer.gd" id="2_layer"]
+[ext_resource type="Script" path="res://scripts/goalkeeper.gd" id="3_keeper"]
+[ext_resource type="Script" path="res://scripts/sfx.gd" id="4_sfx"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="BackLayer" type="Node2D" parent="."]
+script = ExtResource("2_layer")
+
+[node name="FrameLayer" type="Node2D" parent="."]
+script = ExtResource("2_layer")
+
+[node name="MidLayer" type="Node2D" parent="."]
+script = ExtResource("2_layer")
+
+[node name="Goalkeeper" type="Node2D" parent="."]
+script = ExtResource("3_keeper")
+
+[node name="FrontLayer" type="Node2D" parent="."]
+script = ExtResource("2_layer")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("4_sfx")

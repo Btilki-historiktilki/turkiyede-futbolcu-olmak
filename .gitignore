@@ -1,0 +1,28 @@
+# Godot cache / imports
+.godot/
+*.translation
+
+# Build output (web + Android)
+build/
+*.apk
+*.aab
+*.pck
+
+# Signing keys and credentials - never commit
+*.jks
+*.keystore
+*.p12
+export_credentials.cfg
+.env*
+
+# Third-party 3D models / animations (Mixamo) - license forbids redistributing raw files
+models/
+
+# Local tooling
+.netlify/
+.claude/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
